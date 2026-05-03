@@ -80,7 +80,7 @@ class BCMCMcpServer:
     def _get_stats(self, params: dict) -> dict:
         """get_stats() -> statistics"""
         stats = self.source_mgr.get_stats()
-        ku_count = self.ku_mgr.get_count()
+        ku_count = self.ku_mgr.count()
         stats["knowledge_units"] = ku_count
         return stats
 
