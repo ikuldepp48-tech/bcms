@@ -146,6 +146,7 @@ CREATE TABLE IF NOT EXISTS knowledge_unit (
     valid_until         DATETIME,
     freshness_score     REAL DEFAULT 1.0,
     citation_count      INTEGER DEFAULT 0,
+    last_used_at        DATETIME,
     created_at          DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at          DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (source_id) REFERENCES source_layer(id),
@@ -245,53 +246,7 @@ CREATE INDEX IF NOT EXISTS idx_edge_target ON concept_edge(target_id);
 CREATE INDEX IF NOT EXISTS idx_edge_relation ON concept_edge(relation_type);
 
 -- ============================================================
--- Utility Functions
+-- Utility Functions (移至Python层实现)
 -- ============================================================
-
--- 生成UUID
-CREATE FUNCTION IF NOT EXISTS gen_uuid() RETURNS TEXT AS $$
-    SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(lower(hex(randomblob(2))),2) || '-' || lower(hex(randomblob(6)))
-$$;
-
--- 计算内容哈希
-CREATE FUNCTION IF NOT EXISTS content_hash(TEXT) RETURNS TEXT AS $$
-    SELECT lower(hex(sha512(randomblob(64))))
-$$;
-
--- 更新freshness_score（每日衰减）
-CREATE FUNCTION IF NOT EXISTS decay_freshness(freshness_tier TEXT, current_score REAL) RETURNS REAL AS $$
-    SELECT CASE 
-        WHEN freshness_tier = 'HOT' THEN MAX(0.1, current_score - 0.01)
-        WHEN freshness_tier = 'WARM' THEN MAX(0.1, current_score - 0.005)
-        ELSE current_score
-    END
-$$;
-
--- 插入原文并自动生成ID和哈希
-CREATE PROCEDURE IF NOT EXISTS insert_source(
-    p_content TEXT,
-    p_source_type TEXT,
-    p_title TEXT DEFAULT NULL,
-    p_source_url TEXT DEFAULT NULL,
-    p_author TEXT DEFAULT NULL,
-    p_published_at DATETIME DEFAULT NULL,
-    p_freshness_tier TEXT DEFAULT 'WARM',
-    p_valid_from DATETIME DEFAULT NULL,
-    p_valid_until DATETIME DEFAULT NULL
-)
-AS $$
-    INSERT INTO source_layer (id, content, content_hash, source_type, title, source_url, author, published_at, freshness_tier, valid_from, valid_until)
-    VALUES (
-        gen_uuid(),
-        p_content,
-        content_hash(p_content),
-        p_source_type,
-        p_title,
-        p_source_url,
-        p_author,
-        p_published_at,
-        p_freshness_tier,
-        p_valid_from,
-        p_valid_until
-    );
-$$;
+-- SQLite不支持CREATE FUNCTION/PROCEDURE
+-- UUID生成、内容哈希、新鲜度衰减逻辑在Python层实现
